@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/* Class-based dark mode so the theme toggle works (system preference on first visit). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Palette (cool sage paper + deep teal + gold)
+  paper      sage-white page background
+  panel      deeper sage used behind groups of cards
+  surface    white cards and sheets
+  ink        green-black text
+  accent     teal: primary buttons, links
+  on-accent  text on accent buttons
+  deep       hero, feature tiles and footer
+  gold       highlights on deep teal, "fair match"
+  marigold   "closing soon"
+  good       "strong match"
+*/
+:root {
+  --paper: #f3f5f2;
+  --panel: #e7eeea;
+  --surface: #ffffff;
+  --ink: #17211e;
+  --muted: #5c6b66;
+  --faint: #8a9893;
+  --rule: #d9dfdb;
+  --accent: #0e5c5a;
+  --accent-hover: #0a4846;
+  --accent-soft: #e3eeec;
+  --on-accent: #ffffff;
+  --deep: #073634;
+  --deep-2: #0b4f4c;
+  --gold: #e2b04a;
+  --gold-soft: #fbf1dc;
+  --marigold: #a86f00;
+  --marigold-soft: #fbf1dc;
+  --good: #2e7d4f;
+  --good-soft: #e3f3e8;
+  --danger: #9b2c2c;
+  --danger-soft: #f8e9e7;
+  color-scheme: light;
+}
+
+:root.dark {
+  --paper: #101816;
+  --panel: #131e1b;
+  --surface: #16211e;
+  --ink: #e6ece9;
+  --muted: #9aaaa4;
+  --faint: #6f7f79;
+  --rule: #2a3733;
+  --accent: #6dbab3;
+  --accent-hover: #8ccdc7;
+  --accent-soft: #1b2f2c;
+  --on-accent: #0b1f1d;
+  --deep: #062421;
+  --deep-2: #0c3d3a;
+  --gold: #e9be5c;
+  --gold-soft: #2e2615;
+  --marigold: #e2ae3d;
+  --marigold-soft: #2e2615;
+  --good: #5fc38a;
+  --good-soft: #17301f;
+  --danger: #e59a92;
+  --danger-soft: #2f1c1a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-dmsans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dmserif), Georgia, serif;
+  --font-script: var(--font-caveat), cursive;
+
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-deep: var(--deep);
+  --color-deep-2: var(--deep-2);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-marigold: var(--marigold);
+  --color-marigold-soft: var(--marigold-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Deep teal hero background with a soft gold glow. */
+.hero-bg {
+  background:
+    radial-gradient(60% 80% at 85% 20%, rgba(226, 176, 74, 0.18), transparent 60%),
+    radial-gradient(70% 90% at 10% 100%, rgba(0, 0, 0, 0.25), transparent 60%),
+    linear-gradient(120deg, var(--deep) 0%, var(--deep-2) 55%, #0e5c5a 100%);
+}
+
+
+/* The one ambient motion: a slow pulse on the active stage of the search. */
+@keyframes stage-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.stage-pulse {
+  animation: stage-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-pulse {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+}
