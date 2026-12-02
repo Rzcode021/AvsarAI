@@ -133,6 +133,19 @@ body {
   animation: stage-pulse 1.6s ease-in-out infinite;
 }
 
+/* Fills the active carousel dot over one autoplay interval. */
+@keyframes carousel-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+.carousel-progress {
+  animation: carousel-progress linear forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stage-pulse {
     animation: none;

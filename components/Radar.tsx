@@ -16,6 +16,7 @@ import type {
 import { OPPORTUNITY_TYPES } from "@/lib/types";
 import { savedId, useSaved } from "@/lib/useSaved";
 import { CATEGORY_TYPE, TYPE_STYLE } from "./categoryStyle";
+import HeroCarousel from "./HeroCarousel";
 import OpportunityCard, { CardSkeleton, daysUntil } from "./OpportunityCard";
 import { IconArrowRight, IconBookmark, IconCheck, IconGrid, IconInfo, IconSearch, IconX } from "./icons";
 
@@ -160,9 +161,14 @@ export default function Radar() {
     setCats((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
   }
 
-  /** Hero tiles: pick one category and jump to the form. */
+  /** Hero slides: pick one category (or all of them) and jump to the form. */
   function pickCategory(c: Category) {
     setCats([c]);
+    scrollToId("search");
+    setTimeout(() => lookingForRef.current?.focus({ preventScroll: true }), 450);
+  }
+  function searchAll() {
+    setCats([]);
     scrollToId("search");
     setTimeout(() => lookingForRef.current?.focus({ preventScroll: true }), 450);
   }
@@ -425,76 +431,8 @@ export default function Radar() {
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 sm:px-6">
-        {/* Hero */}
-        <section className="hero-bg relative mt-5 overflow-hidden rounded-[2rem] px-6 py-10 text-white sm:px-12 sm:py-14 lg:py-16">
-          <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-            <div>
-              <p className="flex items-center gap-3 text-xs font-semibold tracking-[0.3em] text-white/85">
-                <span className="h-px w-10 bg-gold" aria-hidden />
-                AVSAR
-              </p>
-              <p className="mt-2 text-[11px] font-semibold tracking-[0.25em] text-gold">FOR INDIAN COLLEGE STUDENTS</p>
-              <h1 className="mt-6 font-display text-[2.6rem] leading-[1.02] uppercase sm:text-6xl">
-                Open applications,
-                <span className="block text-gold">matched to you</span>
-              </h1>
-              <p className="mt-6 max-w-md text-lg leading-relaxed text-white/85">
-                Internships, hackathons, competitions, scholarships, fellowships and open-source programmes you can still
-                apply for, found live from 20 trusted portals.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    scrollToId("search");
-                    setTimeout(() => lookingForRef.current?.focus({ preventScroll: true }), 450);
-                  }}
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-deep shadow-sm transition-colors hover:bg-gold-soft"
-                >
-                  Start searching
-                  <IconArrowRight />
-                </button>
-                <button
-                  type="button"
-                  onClick={openSaved}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
-                >
-                  <IconBookmark filled={saved.length > 0} />
-                  My saved list{saved.length > 0 ? ` (${saved.length})` : ""}
-                </button>
-              </div>
-            </div>
-
-            {/* Category tiles */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {CATEGORIES.map((c) => {
-                const st = TYPE_STYLE[CATEGORY_TYPE[c]];
-                const n = SOURCES.filter((s) => s.category === c).length;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => pickCategory(c)}
-                    className="group flex flex-col items-start gap-3 rounded-2xl bg-white/10 p-4 text-left ring-1 ring-white/15 backdrop-blur-sm transition-colors hover:bg-white/20"
-                  >
-                    <span className={`flex h-11 w-11 items-center justify-center rounded-full ${st.soft} ${st.fg}`}>
-                      <st.Icon className="h-5 w-5" />
-                    </span>
-                    <span>
-                      <span className="block font-semibold">{c === "Open Source" ? "Open source" : c}</span>
-                      <span className="block text-xs text-white/70">
-                        {n} {n === 1 ? "portal" : "portals"}
-                      </span>
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-gold opacity-90 group-hover:opacity-100">
-                      Search this <IconArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        {/* Hero: swipeable slides with a category rail */}
+        <HeroCarousel onPick={pickCategory} onSearchAll={searchAll} />
 
         {/* Search */}
         <section id="search" className="scroll-mt-4 pt-16 pb-6">
@@ -991,6 +929,23 @@ export default function Radar() {
           <p className="max-w-md text-sm leading-relaxed text-white/80">
             Listings are read from live pages and summarised automatically. Confirm dates and eligibility on the official
             site before you apply.
+          </p>
+        </div>
+        <div className="border-t border-white/10">
+          <p className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-5 text-center text-sm text-white/75 sm:px-6">
+            Designed and developed by
+            <a
+              href="https://www.linkedin.com/in/raunak-khan"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-semibold text-white underline decoration-gold/60 underline-offset-4 transition-colors hover:text-gold"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
+                <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z" />
+              </svg>
+              Raunak Khan
+              <span className="sr-only"> on LinkedIn (opens in a new tab)</span>
+            </a>
           </p>
         </div>
       </footer>
