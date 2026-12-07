@@ -8,6 +8,7 @@ import type {
   OpportunityType,
   PageStatus,
   RadarEvent,
+  ResumeProfile,
   SourceReport,
   SourceStatus,
   StepId,
@@ -17,6 +18,7 @@ import { OPPORTUNITY_TYPES } from "@/lib/types";
 import { savedId, useSaved } from "@/lib/useSaved";
 import { CATEGORY_TYPE, TYPE_STYLE } from "./categoryStyle";
 import HeroCarousel from "./HeroCarousel";
+import ResumeUpload from "./ResumeUpload";
 import OpportunityCard, { CardSkeleton, daysUntil } from "./OpportunityCard";
 import { IconArrowRight, IconBookmark, IconCheck, IconGrid, IconInfo, IconSearch, IconX } from "./icons";
 
@@ -52,14 +54,15 @@ const STAGES: { id: Exclude<StepId, "done">; label: string }[] = [
 ];
 
 const HOW_IT_WORKS = [
-  { n: "01", title: "Tell us about you", text: "What you want and a few lines on your course, year, city and skills.", dark: false },
-  { n: "02", title: "We search 20 portals", text: "Internshala, Devfolio, Unstop, the National Scholarship Portal and more, plus one open-web search.", dark: true },
+  { n: "01", title: "Tell us about you", text: "Upload your resume, or write what you want and a few lines on your course, year and skills.", dark: false },
+  { n: "02", title: `We search ${SOURCES.length} portals`, text: "LinkedIn, Internshala, Devfolio, Unstop, the National Scholarship Portal and more, plus official company careers pages. Repost sites are skipped.", dark: true },
   { n: "03", title: "Every page is read", text: "Live listings are read in full, and anything past its deadline is removed.", dark: true },
   { n: "04", title: "Matched and ranked for you", text: "Each opportunity gets a fit score out of 10 and a line on why it suits you.", dark: false },
 ];
 
 const TYPE_LABEL: Record<OpportunityType, string> = {
   Internship: "Internships",
+  Job: "Jobs",
   Hackathon: "Hackathons",
   Competition: "Competitions",
   Scholarship: "Scholarships",
@@ -131,6 +134,7 @@ export default function Radar() {
   const resultsRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const lookingForRef = useRef<HTMLInputElement>(null);
+  const profileRef = useRef<HTMLTextAreaElement>(null);
   // Set on the client (reading the clock during prerender is not allowed).
   const [today, setToday] = useState("");
 
@@ -166,6 +170,13 @@ export default function Radar() {
     setCats([c]);
     scrollToId("search");
     setTimeout(() => lookingForRef.current?.focus({ preventScroll: true }), 450);
+  }
+  /** Resume read on the server: fill the form with what it found. */
+  function onResume(r: ResumeProfile) {
+    if (r.looking_for) setLookingFor(r.looking_for);
+    if (r.profile) setProfile(r.profile);
+    if (r.categories.length) setCats(r.categories);
+    notify("Form filled from your resume");
   }
   function searchAll() {
     setCats([]);
@@ -383,7 +394,7 @@ export default function Radar() {
       {/* Announcement bar */}
       {bannerOpen && (
         <div className="relative bg-accent px-10 py-2 text-center text-sm font-medium text-on-accent">
-          Live search across 20 trusted portals. Expired listings are never shown.
+          Live search across {SOURCES.length} trusted portals. Expired listings are never shown.
           <button
             type="button"
             onClick={() => setBannerOpen(false)}
@@ -437,7 +448,8 @@ export default function Radar() {
         {/* Search */}
         <section id="search" className="scroll-mt-4 pt-16 pb-6">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-14">
-            <div className="relative">
+            {/* Stays in view while the taller form scrolls past on large screens. */}
+            <div className="relative self-start lg:sticky lg:top-8">
               <p className="text-xs font-semibold tracking-[0.25em] text-muted">YOUR SEARCH</p>
               <h2 className="mt-3 font-display text-4xl leading-tight text-ink sm:text-5xl">
                 Tell us what you need,
@@ -451,12 +463,12 @@ export default function Radar() {
 
               <dl className="mt-8 grid max-w-md grid-cols-3 gap-3">
                 {[
-                  ["20", "portals checked"],
+                  [String(SOURCES.length), "portals checked"],
                   ["1–3 min", "per search"],
                   ["0", "expired listings"],
                 ].map(([v, l]) => (
                   <div key={l} className="rounded-2xl bg-panel px-4 py-3">
-                    <dd className="font-display text-2xl text-deep dark:text-gold">{v}</dd>
+                    <dd className="font-display text-xl whitespace-nowrap text-deep sm:text-2xl dark:text-gold">{v}</dd>
                     <dt className="text-xs text-muted">{l}</dt>
                   </div>
                 ))}
@@ -469,27 +481,59 @@ export default function Radar() {
               onKeyDown={onFormKeyDown}
               className="rounded-[1.75rem] bg-surface p-6 shadow-[0_1px_2px_rgba(23,33,30,0.05),0_24px_60px_-30px_rgba(14,92,90,0.35)] ring-1 ring-rule sm:p-8"
             >
+              <ResumeUpload onParsed={onResume} disabled={running} />
+              <div className="my-6 flex items-center gap-3 text-xs text-faint" aria-hidden>
+                <span className="h-px flex-1 bg-rule" />
+                or write it yourself
+                <span className="h-px flex-1 bg-rule" />
+              </div>
+
               <Field label="What are you looking for?" htmlFor="lookingFor">
-                <input
-                  id="lookingFor"
-                  ref={lookingForRef}
-                  value={lookingFor}
-                  onChange={(e) => setLookingFor(e.target.value)}
-                  placeholder="A paid ML internship, remote, or AI hackathons"
-                  className={inputCls}
-                  required
-                />
+                <div className="relative">
+                  <input
+                    id="lookingFor"
+                    ref={lookingForRef}
+                    value={lookingFor}
+                    onChange={(e) => setLookingFor(e.target.value)}
+                    placeholder="A paid ML internship, remote, or AI hackathons"
+                    className={`${inputCls} pr-12`}
+                    required
+                  />
+                  {lookingFor && (
+                    <ClearButton
+                      label="Clear what you're looking for"
+                      onClick={() => {
+                        setLookingFor("");
+                        lookingForRef.current?.focus();
+                      }}
+                      className="top-1/2 mt-1 -translate-y-1/2"
+                    />
+                  )}
+                </div>
               </Field>
 
               <Field label="About you" hint="Course, year, college or city, skills" htmlFor="profile">
-                <textarea
-                  id="profile"
-                  value={profile}
-                  onChange={(e) => setProfile(e.target.value)}
-                  rows={4}
-                  placeholder={"3rd year B.Tech CSE, Pune\nPython, React, some SQL\nInterested in AI and product work"}
-                  className={`${inputCls} resize-y leading-relaxed`}
-                />
+                <div className="relative">
+                  <textarea
+                    id="profile"
+                    ref={profileRef}
+                    value={profile}
+                    onChange={(e) => setProfile(e.target.value)}
+                    rows={4}
+                    placeholder={"3rd year B.Tech CSE, Pune\nPython, React, some SQL\nInterested in AI and product work"}
+                    className={`${inputCls} max-h-80 min-h-32 resize-y pr-12 leading-relaxed field-sizing-content`}
+                  />
+                  {profile && (
+                    <ClearButton
+                      label="Clear about you"
+                      onClick={() => {
+                        setProfile("");
+                        profileRef.current?.focus();
+                      }}
+                      className="top-4"
+                    />
+                  )}
+                </div>
               </Field>
 
               <fieldset className="mt-6">
@@ -557,7 +601,7 @@ export default function Radar() {
                   </button>
                 )}
               </div>
-              <p className="mt-2.5 text-center text-xs text-faint">
+              <p className="mt-2.5 hidden text-center text-xs text-faint sm:block">
                 Press <kbd className="rounded border border-rule px-1 font-sans">Ctrl</kbd> +{" "}
                 <kbd className="rounded border border-rule px-1 font-sans">Enter</kbd> to search
               </p>
@@ -800,8 +844,9 @@ export default function Radar() {
                 </Empty>
               )}
 
+              {/* items-start: each card keeps its own height, so opening one card's details doesn't stretch its row. */}
               {filtered.length > 0 && (
-                <div className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
                   {filtered.map((o) => (
                     <OpportunityCard
                       key={savedId(o)}
@@ -975,6 +1020,21 @@ function Field({ label, hint, htmlFor, children }: { label: string; hint?: strin
       </label>
       {children}
     </div>
+  );
+}
+
+/** Small round × inside a text field that empties it. */
+function ClearButton({ label, onClick, className }: { label: string; onClick: () => void; className: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title="Clear"
+      className={`absolute right-3 flex h-7 w-7 items-center justify-center rounded-full bg-rule/70 text-muted transition hover:bg-accent hover:text-on-accent active:scale-90 ${className}`}
+    >
+      <IconX className="h-3.5 w-3.5" />
+    </button>
   );
 }
 

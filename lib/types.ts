@@ -2,6 +2,7 @@ import type { Category } from "../config/sources";
 
 export const OPPORTUNITY_TYPES = [
   "Internship",
+  "Job",
   "Hackathon",
   "Competition",
   "Scholarship",
@@ -17,6 +18,28 @@ export interface RadarInput {
   profile: string;
   /** Empty array (or ["All"]) means "let Gemini decide". */
   categories: string[];
+}
+
+/**
+ * What we take from an uploaded resume. Contact details (name, email, phone, address, links)
+ * are deliberately never extracted.
+ */
+export interface ResumeProfile {
+  /** e.g. "3rd year B.Tech CSE student at VIT Vellore" */
+  headline: string;
+  level: string;
+  city: string;
+  skills: string[];
+  projects: { name: string; summary: string; tech: string[] }[];
+  experience: { role: string; organization: string; summary: string }[];
+  /** Roles the resume points to, e.g. "Machine learning intern", "Frontend developer". */
+  roles: string[];
+  interests: string[];
+  /** Ready-made text for the "About you" field. */
+  profile: string;
+  /** Ready-made text for the "What are you looking for?" field. */
+  looking_for: string;
+  categories: Category[];
 }
 
 export interface Understanding {

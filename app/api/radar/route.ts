@@ -1,5 +1,6 @@
 import { runRadar } from "@/lib/pipeline";
 import { toFriendlyMessage } from "@/lib/errors";
+import { RULES, guard } from "@/lib/guard";
 import type { RadarEvent, RadarInput } from "@/lib/types";
 
 // POST handlers are never cached and run on the Node.js runtime by default.
@@ -7,6 +8,9 @@ import type { RadarEvent, RadarInput } from "@/lib/types";
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
+  const refused = guard(request, RULES.search);
+  if (refused) return refused;
+
   let input: RadarInput;
   try {
     const body = (await request.json()) as Partial<RadarInput>;

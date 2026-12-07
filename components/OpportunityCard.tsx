@@ -94,7 +94,7 @@ export default function OpportunityCard({
   const soon = days !== null && days <= 7;
   const where = [item.mode !== "Unknown" ? item.mode : null, item.location || null].filter(Boolean).join(", ");
   const cal = calendarUrl(item);
-  const money = item.type === "Internship" || item.type === "Fellowship" || item.type === "Scholarship" ? "Stipend" : "Prize";
+  const money = item.type === "Job" ? "Salary" : item.type === "Internship" || item.type === "Fellowship" || item.type === "Scholarship" ? "Stipend" : "Prize";
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(23,33,30,0.06),0_8px_24px_-16px_rgba(23,33,30,0.25)] ring-1 ring-rule transition-shadow duration-200 hover:shadow-[0_2px_4px_rgba(23,33,30,0.06),0_18px_40px_-18px_rgba(14,92,90,0.35)]">

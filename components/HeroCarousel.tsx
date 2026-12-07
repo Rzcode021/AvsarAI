@@ -27,6 +27,15 @@ const SLIDES: Slide[] = [
     cta: "Find internships",
   },
   {
+    category: "Jobs",
+    // To use a photo, save it as public/carousel/jobs.webp and set the path here.
+    image: null,
+    alt: "",
+    title: "Your first job, matched to your resume",
+    text: "Fresher and entry-level roles from Internshala Jobs, Cutshort, Wellfound and Indeed India. Upload a resume and we match on your skills.",
+    cta: "Find jobs",
+  },
+  {
     category: "Hackathons",
     image: "/carousel/hackathons.webp",
     alt: "Students coding together at a hackathon",
@@ -155,7 +164,8 @@ export default function HeroCarousel({
         <span className="relative flex h-2 w-2" aria-hidden>
           <span className="stage-pulse absolute inset-0 rounded-full bg-gold" />
         </span>
-        Open applications for Indian college students
+        <span className="sm:hidden">Open applications for students</span>
+        <span className="hidden sm:inline">Open applications for Indian college students</span>
       </h1>
 
       <div
@@ -192,7 +202,7 @@ export default function HeroCarousel({
               <div className="absolute inset-0 bg-gradient-to-r from-deep/95 via-deep/65 to-deep/5" />
               <div className="absolute inset-0 bg-gradient-to-t from-deep via-deep/20 to-transparent" />
 
-              <div className="relative flex h-full max-w-2xl flex-col justify-center px-6 pt-16 pb-36 sm:px-12 sm:pb-40">
+              <div className="relative flex h-full max-w-2xl flex-col justify-center px-6 pt-20 pb-36 sm:px-12 sm:pt-16 sm:pb-40">
                 <h2 className="font-display text-[2.1rem] leading-[1.08] sm:text-6xl">{s.title}</h2>
                 <p className="mt-4 max-w-lg text-base leading-relaxed text-white/85 sm:text-lg">{s.text}</p>
                 <div className="mt-7 flex flex-wrap gap-3">
@@ -226,7 +236,7 @@ export default function HeroCarousel({
           ref={railRef}
           role="tablist"
           aria-label="Choose a type"
-          className="flex overflow-x-auto [scrollbar-width:none] lg:grid lg:grid-cols-6 [&::-webkit-scrollbar]:hidden"
+          className="flex overflow-x-auto [scrollbar-width:none] lg:grid lg:grid-cols-7 [&::-webkit-scrollbar]:hidden"
         >
           {SLIDES.map((s, i) => {
             const st = TYPE_STYLE[CATEGORY_TYPE[s.category]];
@@ -238,7 +248,7 @@ export default function HeroCarousel({
                 role="tab"
                 aria-selected={on}
                 onClick={() => goTo(i)}
-                className={`group relative flex min-w-[10.5rem] shrink-0 items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 lg:min-w-0 ${
+                className={`group relative flex min-w-[10.5rem] shrink-0 items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 lg:min-w-0 lg:gap-2.5 lg:px-3 xl:px-4 ${
                   on ? "bg-white/10" : "hover:bg-white/5"
                 }`}
               >
@@ -253,7 +263,7 @@ export default function HeroCarousel({
                   )}
                 </span>
                 <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${st.soft} ${st.fg} ${
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition lg:h-9 lg:w-9 ${st.soft} ${st.fg} ${
                     on ? "" : "opacity-70 group-hover:opacity-100"
                   }`}
                 >

@@ -37,6 +37,36 @@ export interface FetchedPage {
   url: string;
   title: string | null;
   text: string;
+  /** Links on the page that look like individual opportunities (job, internship, hackathon...). */
+  links: string[];
+}
+
+/** Paths that look like a single opportunity rather than navigation, login or legal pages. */
+const OPPORTUNITY_PATH = /job|intern|hackathon|competition|challenge|scholarship|fellowship|program|event|contest|opportunit/i;
+const NOISE_PATH = /login|signin|sign-in|signup|register|password|legal|privacy|cookie|terms|policy|help|about|\/company\/|\/blog|\/category|\/tag\//i;
+/** Tracking parameters that only make links longer. */
+const TRACKING = /^(utm_|trk|refid|trackingid|position|pagenum|ref$|src$)/i;
+const MAX_LINKS = 60;
+
+function opportunityLinks(links: unknown, pageUrl: string): string[] {
+  if (!Array.isArray(links)) return [];
+  const out = new Set<string>();
+  for (const raw of links) {
+    if (typeof raw !== "string") continue;
+    let u: URL;
+    try {
+      u = new URL(raw, pageUrl);
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(u.protocol) || !OPPORTUNITY_PATH.test(u.pathname) || NOISE_PATH.test(u.pathname)) continue;
+    for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k)) u.searchParams.delete(k);
+    u.hash = "";
+    const clean = u.toString();
+    if (clean !== pageUrl) out.add(clean);
+    if (out.size >= MAX_LINKS) break;
+  }
+  return [...out];
 }
 
 export interface FetchOutcome {
@@ -133,11 +163,12 @@ export async function fetchPages(urls: string[]): Promise<FetchOutcome> {
     {
       method: "POST",
       headers: { "X-API-Key": apiKey(), "Content-Type": "application/json" },
-      body: JSON.stringify({ urls: toFetch }),
+      // links: true lets the AI point each result at its own page instead of the listing page.
+      body: JSON.stringify({ urls: toFetch, links: true }),
     },
     FETCH_TIMEOUT_MS,
   )) as {
-    results?: { url: string; final_url?: string; title?: string | null; text?: string }[];
+    results?: { url: string; final_url?: string; title?: string | null; text?: string; links?: unknown }[];
     errors?: { url?: string; error?: string; message?: string; code?: string }[];
   };
 
@@ -148,7 +179,12 @@ export async function fetchPages(urls: string[]): Promise<FetchOutcome> {
     // Map the result back to the URL we requested (TinyFish echoes it in `url`).
     const requested = toFetch.find((u) => u === r.url) ?? r.url;
     returned.add(requested);
-    const page: FetchedPage = { url: requested, title: r.title ?? null, text: r.text ?? "" };
+    const page: FetchedPage = {
+      url: requested,
+      title: r.title ?? null,
+      text: r.text ?? "",
+      links: opportunityLinks(r.links, r.final_url ?? requested),
+    };
     cache.set(requested, { page, at: Date.now() });
     pages.push(page);
   }

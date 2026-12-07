@@ -7,7 +7,7 @@
  *   5 EXTRACT     -> Gemini extracts + scores opportunities per page (max 4 in parallel)
  *   6 VALIDATE    -> code drops expired items, dedupes, ranks
  */
-import { CATEGORIES, OPEN_WEB_EXCLUDE, SOURCES, sourceForUrl, type Category } from "../config/sources";
+import { CATEGORIES, OPEN_WEB_EXCLUDE, SOURCES, isAuthenticUrl, sourceForUrl, type Category } from "../config/sources";
 import { FriendlyError } from "./errors";
 import { extract, geminiLimit, triage, understand } from "./gemini";
 import { batches, fetchPages, search, type SearchResult } from "./tinyfish";
@@ -27,7 +27,7 @@ interface PageRecord {
   sourceName: string | null; // null = open web
   status: PageStatus;
   chars: number;
-  /** Optional pages (Internshala keyword URLs) are ignored when thin or failed. */
+  /** Optional pages (per-skill keyword URLs) are ignored when thin or failed. */
   optional: boolean;
 }
 
@@ -87,7 +87,7 @@ export async function runRadar(input: RadarInput, emit: Emit): Promise<void> {
   emit({ type: "step", step: "understand", status: "done" });
 
   const selected = SOURCES.filter((s) => u.categories.includes(s.category));
-  const domains = selected.map((s) => s.domain);
+  const domains = [...new Set(selected.map((s) => s.domain))];
   const afterDate = daysBefore(today, 60);
   console.log(`[radar] categories=${u.categories.join(", ")} -> ${selected.length} sources, after_date=${afterDate}`);
 
@@ -102,14 +102,14 @@ export async function runRadar(input: RadarInput, emit: Emit): Promise<void> {
 
   const labelFor = (url: string) => sourceForUrl(url)?.name ?? hostOf(url);
 
-  const startExtraction = (url: string, text: string, sourceName: string) => {
+  const startExtraction = (url: string, text: string, links: string[], sourceName: string) => {
     if (!matchingStarted) {
       matchingStarted = true;
       emit({ type: "step", step: "match", status: "active" });
     }
     extractions.push(
       geminiLimit(() =>
-        extract({ pageUrl: url, sourceName, text, today, keywords: u.keywords, profile: input.profile, understanding: u }),
+        extract({ pageUrl: url, sourceName, text, links, today, keywords: u.keywords, profile: input.profile, understanding: u }),
       )
         .then((items) => {
           extractOk++;
@@ -147,7 +147,7 @@ export async function runRadar(input: RadarInput, emit: Emit): Promise<void> {
           console.log(`[radar] fetched ${p.url} -> ${rec.chars} chars (${rec.status})`);
           emit({ type: "page", url: p.url, label: rec.label, status: rec.status, chars: rec.chars });
           const usable = rec.optional ? rec.status === "ok" : rec.chars >= EXTRACT_MIN_CHARS;
-          if (usable) startExtraction(p.url, p.text, rec.label);
+          if (usable) startExtraction(p.url, p.text, p.links ?? [], rec.label);
         }
         for (const f of failed) {
           const rec = records.get(f.url);
@@ -173,16 +173,17 @@ export async function runRadar(input: RadarInput, emit: Emit): Promise<void> {
   emit({ type: "step", step: "search", status: "active" });
   emit({ type: "step", step: "read", status: "active" });
 
-  // B) Listing pages of selected sources (+ Internshala keyword pages), fetched right away.
-  const listingUrls = selected.map((s) => s.url);
+  // B) Listing pages of selected sources (+ per-skill keyword pages), fetched right away.
+  const listingUrls = selected.filter((s) => s.listing !== false).map((s) => s.url);
   const optional = new Set<string>();
-  if (u.categories.includes("Internships")) {
-    // Internshala keyword URLs need a bare skill ("machine learning" -> machine-learning-internship),
-    // so drop words like "paid", "remote", "internship", years and city names the AI may have added.
+  const keyworded = selected.filter((s) => s.keywordUrl);
+  if (keyworded.length) {
+    // Keyword URLs need a bare skill ("machine learning" -> machine-learning-internship), so drop words
+    // like "paid", "remote", "internship", years and city names the AI may have added.
     const noise =
-      /\b(paid|unpaid|remote|work from home|wfh|online|internships?|jobs?|stipend|apply|20\d\d|in|for|and|bangalore|bengaluru|delhi|mumbai|pune|hyderabad|chennai|kolkata)\b/gi;
+      /\b(paid|unpaid|remote|work from home|wfh|online|internships?|jobs?|fresher|entry level|stipend|apply|20\d\d|in|for|and|bangalore|bengaluru|delhi|mumbai|pune|hyderabad|chennai|kolkata)\b/gi;
     const kwSlugs = [...new Set(u.keywords.map((kw) => slug(kw.replace(noise, " "))).filter((s) => s.length >= 2))];
-    for (const s of kwSlugs.slice(0, 2)) optional.add(`https://internshala.com/internships/${s}-internship/`);
+    for (const src of keyworded) for (const s of kwSlugs.slice(0, 2)) optional.add(src.keywordUrl!(s));
   }
   const bUrls = [...new Set([...listingUrls, ...optional])];
   console.log(`[radar] listing pages to read (${bUrls.length}):`, bUrls);
@@ -216,12 +217,18 @@ export async function runRadar(input: RadarInput, emit: Emit): Promise<void> {
     }
   });
 
-  // Merge, dedupe by URL, max 3 per domain, skip pages we already read as listings.
+  // Merge, dedupe by URL, max 3 per domain, skip pages we already read as listings,
+  // and keep only sites where a student can genuinely apply (no repost blogs or aggregators).
   const seen = new Set(bUrls.map(normalizeUrl));
   const perDomain = new Map<string, number>();
   const merged: SearchResult[] = [];
+  const untrusted = new Set<string>();
   for (const r of all) {
     if (!r?.url) continue;
+    if (!isAuthenticUrl(r.url)) {
+      untrusted.add(hostOf(r.url));
+      continue;
+    }
     const key = normalizeUrl(r.url);
     if (seen.has(key)) continue;
     const host = hostOf(r.url);
@@ -231,7 +238,8 @@ export async function runRadar(input: RadarInput, emit: Emit): Promise<void> {
     perDomain.set(host, n + 1);
     merged.push(r);
   }
-  console.log(`[radar] ${all.length} raw search results -> ${merged.length} after dedupe/domain cap`);
+  if (untrusted.size) console.log(`[radar] skipped results from unverified sites: ${[...untrusted].join(", ")}`);
+  console.log(`[radar] ${all.length} raw search results -> ${merged.length} after trust filter/dedupe/domain cap`);
 
   // ------------------------------------------------------------ STEP 3: TRIAGE
   let picked: { url: string; reason: string }[] = [];
@@ -293,7 +301,7 @@ export async function runRadar(input: RadarInput, emit: Emit): Promise<void> {
     `[radar] validate: ${extracted.length} extracted, ${droppedExpired} dropped as expired, ${duplicates} duplicates, ${ranked.length} returned`,
   );
 
-  // Source report: all 20 trusted sources + an "Open web" row.
+  // Source report: every trusted source + an "Open web" row.
   const recs = [...records.values()].filter((r) => !(r.optional && r.status !== "ok"));
   const rank: Record<SourceStatus, number> = { ok: 3, thin: 2, failed: 1, unused: 0 };
   const statusOf = (rs: PageRecord[]): SourceStatus =>

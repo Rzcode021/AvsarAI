@@ -146,9 +146,73 @@ body {
   animation: carousel-progress linear forwards;
 }
 
+/* Resume upload: a scan line sweeps the page while it's read, then the found skills pop in one by one. */
+@keyframes resume-scan {
+  0% {
+    top: 6%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    top: 90%;
+    opacity: 0;
+  }
+}
+.resume-scan {
+  animation: resume-scan 1.4s ease-in-out infinite;
+}
+@keyframes resume-line {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.resume-line {
+  animation: resume-line 1.4s ease-in-out infinite;
+}
+@keyframes resume-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.resume-bar {
+  animation: resume-bar 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes resume-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.resume-pop {
+  animation: resume-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .stage-pulse {
+  .stage-pulse,
+  .resume-scan,
+  .resume-line,
+  .resume-bar,
+  .resume-pop {
     animation: none;
+  }
+  .resume-scan {
+    display: none;
   }
   html {
     scroll-behavior: auto !important;

@@ -10,7 +10,24 @@ const base = {
   "aria-hidden": true,
 };
 
-export const IconClock = ({ className = "h-4 w-4" }: P) => (
+export const IconBuilding = ({ className = "h-4 w-4" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18" />
+    <path d="M8 8h3M8 12h3M8 16h3" />
+  </svg>
+);
+export const IconFile = ({ className = "h-4 w-4" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-4-4Z" />
+    <path d="M14 3v4h4M9 12h6M9 16h6" />
+  </svg>
+);
+export const IconUpload = ({ className = "h-4 w-4" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
+  </svg>
+);
+export const IconClock =({ className = "h-4 w-4" }: P) => (
   <svg {...base} className={className}>
     <circle cx="12" cy="12" r="9" />
     <path d="M12 7v5l3 2" />
